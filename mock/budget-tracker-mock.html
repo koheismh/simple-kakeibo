@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家計簿アプリ - モック</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #6C63FF;
+  --primary-light: #8B83FF;
+  --accent: #FF6584;
+  --income: #10B981;
+  --expense: #EF4444;
+  --bg: #F8F7FF;
+  --card: #FFFFFF;
+  --text: #2D2D2D;
+  --text-light: #6B7280;
+  --border: #E5E7EB;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(108, 99, 255, 0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Navigation */
+.nav {
+  background: var(--primary);
+  color: white;
+  padding: 12px 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(108, 99, 255, 0.3);
+}
+
+.nav h1 {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Tab Navigation */
+.tabs {
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab {
+  flex: 1;
+  padding: 12px 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-light);
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+  min-width: 70px;
+}
+
+.tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.tab:hover {
+  color: var(--primary-light);
+}
+
+/* Main Content */
+.container {
+  padding: 16px;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+/* Form */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-light);
+  margin-bottom: 4px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 15px;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* Type Toggle */
+.type-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.type-btn {
+  flex: 1;
+  padding: 10px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background: white;
+  transition: all 0.2s;
+}
+
+.type-btn.income.active {
+  border-color: var(--income);
+  background: #ECFDF5;
+  color: var(--income);
+}
+
+.type-btn.expense.active {
+  border-color: var(--expense);
+  background: #FEF2F2;
+  color: var(--expense);
+}
+
+/* Button */
+.btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--primary-light);
+  transform: translateY(-1px);
+}
+
+/* Transaction List */
+.tx-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.tx-item:last-child { border-bottom: none; }
+
+.tx-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-right: 12px;
+  flex-shrink: 0;
+}
+
+.tx-icon.income {
+  background: #ECFDF5;
+}
+
+.tx-icon.expense {
+  background: #FEF2F2;
+}
+
+.tx-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tx-category {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tx-meta {
+  font-size: 12px;
+  color: var(--text-light);
+}
+
+.tx-amount {
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.tx-amount.income { color: var(--income); }
+.tx-amount.expense { color: var(--expense); }
+
+/* Filter Section */
+.filter-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.filter-row select,
+.filter-row input {
+  flex: 1;
+  min-width: 120px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* Chart Container */
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 250px;
+}
+
+/* Period Selector */
+.period-selector {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.period-selector input {
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.period-selector span {
+  font-size: 13px;
+  color: var(--text-light);
+}
+
+/* Settings */
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-item:last-child { border-bottom: none; }
+
+.setting-item select {
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.category-list {
+  list-style: none;
+}
+
+.category-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.category-item:last-child { border-bottom: none; }
+
+.category-item .cat-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-item .cat-icon {
+  font-size: 18px;
+}
+
+.delete-btn {
+  background: #FEF2F2;
+  color: var(--expense);
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.add-category {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.add-category input {
+  flex: 1;
+  min-width: 100px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.add-category select {
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.add-category button {
+  padding: 8px 14px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Icon Picker */
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding: 8px;
+  background: white;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  margin-top: 8px;
+  display: none;
+}
+
+.icon-grid.show {
+  display: grid;
+}
+
+.icon-option {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.icon-option:hover {
+  background: #F0F0FF;
+}
+
+.icon-option.selected {
+  border-color: var(--primary);
+  background: #F0F0FF;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--primary);
+  color: white;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+
+.toast.show { opacity: 1; }
+
+/* Summary Bar */
+.summary {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.summary-item {
+  flex: 1;
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.summary-item.income-bg { background: #ECFDF5; }
+.summary-item.expense-bg { background: #FEF2F2; }
+.summary-item.balance-bg { background: #F0F0FF; }
+
+.summary-label {
+  font-size: 11px;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.summary-value {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.summary-value.income { color: var(--income); }
+.summary-value.expense { color: var(--expense); }
+.summary-value.balance { color: var(--primary); }
+
+/* ===== PC Layout (768px+) ===== */
+@media (min-width: 768px) {
+  .app-layout {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    min-height: calc(100vh - 50px);
+  }
+
+  .tabs {
+    flex-direction: column;
+    position: sticky;
+    top: 50px;
+    height: calc(100vh - 50px);
+    border-bottom: none;
+    border-right: 1px solid var(--border);
+    padding-top: 8px;
+  }
+
+  .tab {
+    text-align: left;
+    padding: 14px 20px;
+    border-bottom: none;
+    border-left: 3px solid transparent;
+  }
+
+  .tab.active {
+    border-bottom: none;
+    border-left-color: var(--primary);
+    background: #F0F0FF;
+  }
+
+  .container {
+    padding: 24px 40px;
+    max-width: none;
+  }
+
+  /* PC: Register - side by side form */
+  #page-register .card {
+    max-width: none;
+  }
+
+  #page-register .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 24px;
+  }
+
+  /* PC: List page - wider, table-like */
+  .tx-item {
+    padding: 14px 0;
+  }
+
+  .tx-amount {
+    font-size: 16px;
+    min-width: 120px;
+  }
+
+  /* PC: Charts - taller */
+  .chart-container {
+    height: 400px;
+  }
+
+  /* PC: Summary - bigger */
+  .summary-value {
+    font-size: 20px;
+  }
+
+  /* PC: Two charts side by side on analysis page */
+  .pc-chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .pc-chart-grid .card {
+    margin-bottom: 0;
+  }
+
+  /* PC: Settings - multi column */
+  .settings-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .settings-grid .card {
+    margin-bottom: 0;
+  }
+
+  /* PC: Filter inline */
+  .filter-inline {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .filter-inline select,
+  .filter-inline input {
+    min-width: auto;
+    width: auto;
+  }
+}
+
+/* Large desktop (1200px+) */
+@media (min-width: 1200px) {
+  .app-layout {
+    grid-template-columns: 200px 1fr;
+  }
+
+  .container {
+    padding: 32px 60px;
+  }
+
+  .chart-container {
+    height: 450px;
+  }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <h1>💰 マイ家計簿</h1>
+</nav>
+
+<div class="app-layout">
+  <div class="tabs">
+    <button class="tab active" data-page="register">📝 登録</button>
+    <button class="tab" data-page="list">📋 一覧</button>
+    <button class="tab" data-page="analysis">📊 分析</button>
+    <button class="tab" data-page="settings">⚙️ 設定</button>
+  </div>
+
+  <div class="container">
+    <!-- Register Page -->
+    <div class="page active" id="page-register">
+      <div class="card">
+        <h2>収支を登録</h2>
+        <div class="type-toggle">
+          <button class="type-btn income active" onclick="setType('income')">＋ 収入</button>
+          <button class="type-btn expense" onclick="setType('expense')">－ 支出</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>金額（円）</label>
+            <input type="number" id="amount" placeholder="例: 50000" min="1" max="9999999">
+          </div>
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="date">
+          </div>
+          <div class="form-group">
+            <label>カテゴリ</label>
+            <select id="category"></select>
+          </div>
+          <div class="form-group">
+            <label>メモ（任意）</label>
+            <input type="text" id="memo" placeholder="例: 6月分バイト代" maxlength="100">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="saveTransaction()">保存する</button>
+      </div>
+    </div>
+
+    <!-- List Page -->
+    <div class="page" id="page-list">
+      <div class="summary">
+        <div class="summary-item income-bg">
+          <div class="summary-label">収入</div>
+          <div class="summary-value income" id="sum-income">+¥0</div>
+        </div>
+        <div class="summary-item expense-bg">
+          <div class="summary-label">支出</div>
+          <div class="summary-value expense" id="sum-expense">-¥0</div>
+        </div>
+        <div class="summary-item balance-bg">
+          <div class="summary-label">残高</div>
+          <div class="summary-value balance" id="sum-balance">¥0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>フィルタ</h2>
+        <div class="filter-inline">
+          <div class="filter-row">
+            <select id="filter-type">
+              <option value="all">すべて</option>
+              <option value="income">収入のみ</option>
+              <option value="expense">支出のみ</option>
+            </select>
+            <select id="filter-category">
+              <option value="all">全カテゴリ</option>
+            </select>
+          </div>
+          <div class="filter-row">
+            <input type="date" id="filter-start">
+            <span>〜</span>
+            <input type="date" id="filter-end">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="list-title">収支一覧</h2>
+        <div id="tx-list"></div>
+      </div>
+    </div>
+
+    <!-- Analysis Page (Charts) -->
+    <div class="page" id="page-analysis">
+      <div class="pc-chart-grid">
+        <div class="card">
+          <h2>📈 収支推移</h2>
+          <div class="period-selector">
+            <input type="date" id="line-start">
+            <span>〜</span>
+            <input type="date" id="line-end">
+            <button class="btn-primary" style="width:auto;padding:6px 12px;font-size:12px;border-radius:6px;border:none;cursor:pointer;background:var(--primary);color:white;" onclick="renderLineChart()">更新</button>
+          </div>
+          <div class="chart-container">
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2>📊 月別支出内訳</h2>
+          <div class="period-selector">
+            <input type="date" id="bar-start">
+            <span>〜</span>
+            <input type="date" id="bar-end">
+            <button class="btn-primary" style="width:auto;padding:6px 12px;font-size:12px;border-radius:6px;border:none;cursor:pointer;background:var(--primary);color:white;" onclick="renderBarChart()">更新</button>
+          </div>
+          <div class="chart-container">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Page -->
+    <div class="page" id="page-settings">
+      <div class="settings-grid">
+        <div class="card">
+          <h2>デフォルトカテゴリ</h2>
+          <div class="setting-item">
+            <span>収入用デフォルト</span>
+            <select id="default-income-cat"></select>
+          </div>
+          <div class="setting-item">
+            <span>支出用デフォルト</span>
+            <select id="default-expense-cat"></select>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>収入カテゴリ管理</h2>
+          <ul class="category-list" id="income-categories"></ul>
+          <div class="add-category">
+            <input type="text" placeholder="カテゴリ名" id="new-income-cat">
+            <select id="new-income-icon"></select>
+            <button onclick="addCategory('income')">追加</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>支出カテゴリ管理</h2>
+          <ul class="category-list" id="expense-categories"></ul>
+          <div class="add-category">
+            <input type="text" placeholder="カテゴリ名" id="new-expense-cat">
+            <select id="new-expense-icon"></select>
+            <button onclick="addCategory('expense')">追加</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">保存しました！</div>
+
+<script>
+// ===== Icons =====
+const ICONS = {
+  // Cute / representative icons
+  cute: [
+    { emoji: '💼', label: '仕事' },
+    { emoji: '🍙', label: '食事' },
+    { emoji: '🚃', label: '電車' },
+    { emoji: '🎮', label: 'ゲーム' },
+    { emoji: '🛒', label: '買い物' },
+    { emoji: '📱', label: 'スマホ' },
+    { emoji: '🎬', label: '映画' },
+    { emoji: '☕', label: 'カフェ' },
+    { emoji: '👕', label: '服' },
+    { emoji: '💊', label: '医療' },
+    { emoji: '📚', label: '本' },
+    { emoji: '🎵', label: '音楽' },
+    { emoji: '🏠', label: '家賃' },
+    { emoji: '⚡', label: '電気' },
+    { emoji: '💧', label: '水道' },
+    { emoji: '🎁', label: 'プレゼント' },
+    { emoji: '✈️', label: '旅行' },
+    { emoji: '🐱', label: 'ペット' },
+    { emoji: '💰', label: 'お金' },
+    { emoji: '🎓', label: '学費' },
+  ],
+  // Symbol-based / neutral icons
+  symbols: [
+    { emoji: '●', label: '丸' },
+    { emoji: '■', label: '四角' },
+    { emoji: '▲', label: '三角' },
+    { emoji: '◆', label: 'ひし形' },
+    { emoji: '★', label: '星' },
+    { emoji: '♦', label: 'ダイヤ' },
+    { emoji: '◎', label: '二重丸' },
+    { emoji: '✦', label: '星印' },
+    { emoji: '⬢', label: '六角' },
+    { emoji: '⊕', label: '丸十字' },
+  ],
+  // No icon
+  none: { emoji: '', label: 'なし' }
+};
+
+const ALL_ICONS = [...ICONS.cute, ...ICONS.symbols];
+
+// ===== Category Data =====
+let categories = {
+  income: [
+    { name: 'バイト代', icon: '💼' },
+    { name: 'お小遣い', icon: '💰' },
+    { name: 'その他', icon: '' },
+  ],
+  expense: [
+    { name: '食費', icon: '🍙' },
+    { name: '交通費', icon: '🚃' },
+    { name: '娯楽費', icon: '🎮' },
+    { name: '日用品', icon: '🛒' },
+    { name: '通信費', icon: '📱' },
+    { name: 'その他', icon: '' },
+  ]
+};
+
+let defaultCategories = {
+  income: 'バイト代',
+  expense: '食費'
+};
+
+// ===== State =====
+let currentType = 'income';
+let transactions = [];
+let lineChart = null;
+let barChart = null;
+
+// ===== Sample Data =====
+const now = new Date();
+const year = now.getFullYear();
+const month = now.getMonth();
+
+function genDate(m, d) {
+  return `${year}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+// Generate sample data for Jan-current month
+const sampleData = [];
+for (let m = 0; m <= month; m++) {
+  // Income: 1-2 per month
+  sampleData.push({ id: `inc-${m}-1`, type: 'income', amount: 45000 + Math.floor(Math.random()*20000), date: genDate(m, 25), category: 'バイト代', memo: `${m+1}月分バイト代` });
+  if (Math.random() > 0.5) {
+    sampleData.push({ id: `inc-${m}-2`, type: 'income', amount: 5000 + Math.floor(Math.random()*5000), date: genDate(m, 10), category: 'お小遣い', memo: '' });
+  }
+  // Expenses: 5-8 per month
+  const expCats = ['食費','交通費','娯楽費','日用品','通信費'];
+  for (let i = 0; i < 5 + Math.floor(Math.random()*3); i++) {
+    const cat = expCats[Math.floor(Math.random()*expCats.length)];
+    const day = Math.min(28, 3 + Math.floor(Math.random()*25));
+    sampleData.push({ id: `exp-${m}-${i}`, type: 'expense', amount: 1000 + Math.floor(Math.random()*12000), date: genDate(m, day), category: cat, memo: '' });
+  }
+}
+
+transactions = [...sampleData];
+
+// ===== Utility =====
+function getIconForCategory(type, categoryName) {
+  const cat = categories[type].find(c => c.name === categoryName);
+  if (cat && cat.icon) return cat.icon;
+  // fallback
+  return type === 'income' ? '+' : '-';
+}
+
+function getMonthStart(y, m) { return `${y}-${String(m+1).padStart(2,'0')}-01`; }
+function getMonthEnd(y, m) {
+  const d = new Date(y, m+1, 0).getDate();
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+// ===== Tab Navigation =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+
+    if (tab.dataset.page === 'list') renderList();
+    if (tab.dataset.page === 'analysis') { renderLineChart(); renderBarChart(); }
+    if (tab.dataset.page === 'settings') renderSettings();
+  });
+});
+
+// ===== Type Toggle =====
+function setType(type) {
+  currentType = type;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.type-btn.${type}`).classList.add('active');
+  updateCategorySelect();
+}
+
+function updateCategorySelect() {
+  const catSelect = document.getElementById('category');
+  const cats = categories[currentType];
+  catSelect.innerHTML = cats.map(c =>
+    `<option value="${c.name}" ${c.name === defaultCategories[currentType] ? 'selected' : ''}>${c.icon ? c.icon + ' ' : ''}${c.name}</option>`
+  ).join('');
+}
+
+// ===== Save Transaction =====
+function saveTransaction() {
+  const amount = document.getElementById('amount').value;
+  const date = document.getElementById('date').value;
+  const category = document.getElementById('category').value;
+  const memo = document.getElementById('memo').value;
+
+  if (!amount || parseInt(amount) <= 0 || parseInt(amount) > 9999999) {
+    alert('金額を1円〜9,999,999円の範囲で入力してください');
+    return;
+  }
+
+  const tx = {
+    id: Date.now().toString() + Math.random().toString(36).slice(2),
+    type: currentType,
+    amount: parseInt(amount),
+    date: date || new Date().toISOString().split('T')[0],
+    category: category,
+    memo: memo
+  };
+
+  transactions.push(tx);
+  showToast('保存しました！');
+
+  document.getElementById('amount').value = '';
+  document.getElementById('memo').value = '';
+}
+
+// ===== Toast =====
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// ===== Render List =====
+function renderList() {
+  const startVal = document.getElementById('filter-start').value;
+  const endVal = document.getElementById('filter-end').value;
+  const typeFilter = document.getElementById('filter-type').value;
+  const catFilter = document.getElementById('filter-category').value;
+
+  let filtered = transactions.filter(tx => {
+    if (startVal && tx.date < startVal) return false;
+    if (endVal && tx.date > endVal) return false;
+    if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+    if (catFilter !== 'all' && tx.category !== catFilter) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => b.date.localeCompare(a.date));
+
+  let totalIncome = 0, totalExpense = 0;
+  filtered.forEach(tx => {
+    if (tx.type === 'income') totalIncome += tx.amount;
+    else totalExpense += tx.amount;
+  });
+
+  document.getElementById('sum-income').textContent = `+¥${totalIncome.toLocaleString()}`;
+  document.getElementById('sum-expense').textContent = `-¥${totalExpense.toLocaleString()}`;
+  document.getElementById('sum-balance').textContent = `¥${(totalIncome - totalExpense).toLocaleString()}`;
+
+  const container = document.getElementById('tx-list');
+  if (filtered.length === 0) {
+    container.innerHTML = '<p style="text-align:center;color:var(--text-light);padding:20px;">該当するデータがありません</p>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(tx => {
+    const icon = getIconForCategory(tx.type, tx.category);
+    const isSymbol = icon === '+' || icon === '-';
+    return `
+    <div class="tx-item">
+      <div class="tx-icon ${tx.type}">${isSymbol ? `<span style="font-weight:700;font-size:18px;color:${tx.type === 'income' ? 'var(--income)' : 'var(--expense)'}">${icon}</span>` : icon}</div>
+      <div class="tx-info">
+        <div class="tx-category">${tx.category}</div>
+        <div class="tx-meta">${tx.date}${tx.memo ? ' ・ ' + tx.memo : ''}</div>
+      </div>
+      <div class="tx-amount ${tx.type}">${tx.type === 'income' ? '+' : '-'}¥${tx.amount.toLocaleString()}</div>
+    </div>
+  `}).join('');
+
+  // Update filter category options
+  const allCats = [...categories.income, ...categories.expense];
+  const catSelect = document.getElementById('filter-category');
+  const currentVal = catSelect.value;
+  catSelect.innerHTML = '<option value="all">全カテゴリ</option>' + allCats.map(c =>
+    `<option value="${c.name}">${c.icon ? c.icon + ' ' : ''}${c.name}</option>`
+  ).join('');
+  catSelect.value = currentVal || 'all';
+}
+
+// ===== Line Chart =====
+function renderLineChart() {
+  const ctx = document.getElementById('lineChart').getContext('2d');
+  if (lineChart) lineChart.destroy();
+
+  const startVal = document.getElementById('line-start').value;
+  const endVal = document.getElementById('line-end').value;
+
+  const startDate = new Date(startVal);
+  const endDate = new Date(endVal);
+
+  // Determine if we show daily or monthly
+  const diffMonths = (endDate.getFullYear() - startDate.getFullYear()) * 12 + (endDate.getMonth() - startDate.getMonth());
+  const isMonthly = diffMonths >= 2;
+
+  let labels = [];
+  let incomeData = [];
+  let expenseData = [];
+
+  if (isMonthly) {
+    // Monthly view
+    let cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+    while (cur <= end) {
+      const m = cur.getMonth();
+      const y = cur.getFullYear();
+      labels.push(`${y}/${m+1}`);
+      const mStart = getMonthStart(y, m);
+      const mEnd = getMonthEnd(y, m);
+      const mIncome = transactions.filter(t => t.date >= mStart && t.date <= mEnd && t.type === 'income').reduce((s,t) => s + t.amount, 0);
+      const mExpense = transactions.filter(t => t.date >= mStart && t.date <= mEnd && t.type === 'expense').reduce((s,t) => s + t.amount, 0);
+      incomeData.push(mIncome);
+      expenseData.push(mExpense);
+      cur.setMonth(cur.getMonth() + 1);
+    }
+  } else {
+    // Daily view
+    let cur = new Date(startDate);
+    while (cur <= endDate) {
+      const dateStr = cur.toISOString().split('T')[0];
+      labels.push(`${cur.getMonth()+1}/${cur.getDate()}`);
+      const dIncome = transactions.filter(t => t.date === dateStr && t.type === 'income').reduce((s,t) => s + t.amount, 0);
+      const dExpense = transactions.filter(t => t.date === dateStr && t.type === 'expense').reduce((s,t) => s + t.amount, 0);
+      incomeData.push(dIncome);
+      expenseData.push(dExpense);
+      cur.setDate(cur.getDate() + 1);
+    }
+  }
+
+  // Calculate balance (income - expense) for each period
+  const balanceData = incomeData.map((inc, i) => inc - expenseData[i]);
+
+  lineChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: '収支', data: balanceData, borderColor: '#6C63FF', backgroundColor: 'rgba(108,99,255,0.15)', borderWidth: 3, tension: 0.3, fill: true, order: 0 },
+        { label: '収入', data: incomeData, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.05)', borderWidth: 1.5, borderDash: [4, 4], tension: 0.3, fill: false, order: 1 },
+        { label: '支出', data: expenseData, borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.05)', borderWidth: 1.5, borderDash: [4, 4], tension: 0.3, fill: false, order: 2 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            afterBody: function(items) {
+              if (items.length >= 3) {
+                return '';
+              }
+            }
+          }
+        },
+        legend: {
+          labels: {
+            usePointStyle: true,
+            font: { weight: 'bold' }
+          }
+        }
+      },
+      scales: {
+        y: { ticks: { callback: v => '¥' + v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+// ===== Bar Chart =====
+function renderBarChart() {
+  const ctx = document.getElementById('barChart').getContext('2d');
+  if (barChart) barChart.destroy();
+
+  const startVal = document.getElementById('bar-start').value;
+  const endVal = document.getElementById('bar-end').value;
+
+  const startDate = new Date(startVal);
+  const endDate = new Date(endVal);
+
+  // Get all expense categories
+  const expCats = categories.expense.map(c => c.name);
+  const colors = ['#FF6584', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#C9CBCF', '#7BC8A4'];
+
+  // Build monthly labels
+  const labels = [];
+  const monthlyData = {}; // { catName: [amounts per month] }
+  expCats.forEach(c => monthlyData[c] = []);
+
+  let cur = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  const end = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+
+  while (cur <= end) {
+    const m = cur.getMonth();
+    const y = cur.getFullYear();
+    labels.push(`${y}/${m+1}月`);
+    const mStart = getMonthStart(y, m);
+    const mEnd = getMonthEnd(y, m);
+
+    expCats.forEach(cat => {
+      const total = transactions.filter(t => t.date >= mStart && t.date <= mEnd && t.type === 'expense' && t.category === cat).reduce((s,t) => s + t.amount, 0);
+      monthlyData[cat].push(total);
+    });
+
+    cur.setMonth(cur.getMonth() + 1);
+  }
+
+  const datasets = expCats.map((cat, i) => ({
+    label: cat,
+    data: monthlyData[cat],
+    backgroundColor: colors[i % colors.length],
+  }));
+
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index' },
+      plugins: { tooltip: { mode: 'index' } },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, ticks: { callback: v => '¥' + v.toLocaleString() } }
+      }
+    }
+  });
+}
+
+// ===== Settings =====
+function renderSettings() {
+  // Income categories
+  const incList = document.getElementById('income-categories');
+  incList.innerHTML = categories.income.map((c, i) => `
+    <li class="category-item">
+      <span class="cat-label"><span class="cat-icon">${c.icon || '＋'}</span> ${c.name}</span>
+      <button class="delete-btn" onclick="deleteCategory('income', ${i})">削除</button>
+    </li>
+  `).join('');
+
+  // Expense categories
+  const expList = document.getElementById('expense-categories');
+  expList.innerHTML = categories.expense.map((c, i) => `
+    <li class="category-item">
+      <span class="cat-label"><span class="cat-icon">${c.icon || '－'}</span> ${c.name}</span>
+      <button class="delete-btn" onclick="deleteCategory('expense', ${i})">削除</button>
+    </li>
+  `).join('');
+
+  // Default category selects
+  const defInc = document.getElementById('default-income-cat');
+  defInc.innerHTML = '<option value="">未設定</option>' + categories.income.map(c =>
+    `<option value="${c.name}" ${c.name === defaultCategories.income ? 'selected' : ''}>${c.icon ? c.icon + ' ' : ''}${c.name}</option>`
+  ).join('');
+
+  const defExp = document.getElementById('default-expense-cat');
+  defExp.innerHTML = '<option value="">未設定</option>' + categories.expense.map(c =>
+    `<option value="${c.name}" ${c.name === defaultCategories.expense ? 'selected' : ''}>${c.icon ? c.icon + ' ' : ''}${c.name}</option>`
+  ).join('');
+
+  // Icon selects for adding
+  const iconOptions = '<option value="">アイコンなし</option>' +
+    ICONS.cute.map(i => `<option value="${i.emoji}">${i.emoji} ${i.label}</option>`).join('') +
+    ICONS.symbols.map(i => `<option value="${i.emoji}">${i.emoji} ${i.label}</option>`).join('');
+
+  document.getElementById('new-income-icon').innerHTML = iconOptions;
+  document.getElementById('new-expense-icon').innerHTML = iconOptions;
+
+  // Event listeners for default category change
+  defInc.onchange = () => { defaultCategories.income = defInc.value; };
+  defExp.onchange = () => { defaultCategories.expense = defExp.value; };
+}
+
+function deleteCategory(type, index) {
+  if (categories[type].length <= 1) {
+    alert('最低1つのカテゴリが必要です');
+    return;
+  }
+  const cat = categories[type][index];
+  const used = transactions.some(t => t.type === type && t.category === cat.name);
+  if (used) {
+    if (!confirm(`「${cat.name}」は使用中のTransactionがあります。削除しますか？\n（既存データのカテゴリ値はそのまま残ります）`)) return;
+  }
+  categories[type].splice(index, 1);
+  if (defaultCategories[type] === cat.name) defaultCategories[type] = '';
+  renderSettings();
+  updateCategorySelect();
+}
+
+function addCategory(type) {
+  const nameInput = document.getElementById(`new-${type}-cat`);
+  const iconSelect = document.getElementById(`new-${type}-icon`);
+  const name = nameInput.value.trim();
+  const icon = iconSelect.value;
+
+  if (!name) { alert('カテゴリ名を入力してください'); return; }
+  if (name.length > 50) { alert('カテゴリ名は50文字以内にしてください'); return; }
+  if (categories[type].some(c => c.name === name)) { alert('同じ名前のカテゴリが既に存在します'); return; }
+
+  categories[type].push({ name, icon });
+  nameInput.value = '';
+  iconSelect.value = '';
+  renderSettings();
+  updateCategorySelect();
+  showToast(`「${name}」を追加しました`);
+}
+
+// ===== Filter event listeners =====
+['filter-type','filter-category','filter-start','filter-end'].forEach(id => {
+  document.getElementById(id).addEventListener('change', renderList);
+});
+
+// ===== Init =====
+document.getElementById('date').valueAsDate = new Date();
+
+// Set default period: 1st to last day of current month
+const startOfMonth = getMonthStart(year, month);
+const endOfMonth = getMonthEnd(year, month);
+document.getElementById('filter-start').value = startOfMonth;
+document.getElementById('filter-end').value = endOfMonth;
+
+// Charts: Jan 1 to Dec 31 for bar chart, current month for line chart
+document.getElementById('line-start').value = startOfMonth;
+document.getElementById('line-end').value = endOfMonth;
+document.getElementById('bar-start').value = `${year}-01-01`;
+document.getElementById('bar-end').value = `${year}-12-31`;
+
+updateCategorySelect();
+renderSettings();
+</script>
+</body>
+</html>
